@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>میلاد گلد</title>
 
-  <!-- فونت Vazirmatn -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -29,30 +29,19 @@
   </script>
 
   <style>
-    @font-face {
-      font-family: 'Vazirmatn';
-      src: url('./fonts/Vazirmatn-Regular.woff2') format('woff2');
-      font-weight: 400;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'Vazirmatn';
-      src: url('./fonts/Vazirmatn-Bold.woff2') format('woff2');
-      font-weight: 700;
-      font-style: normal;
-      font-display: swap;
-    }
+  
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap');
+
 
     :root {
       --bg-page: rgb(245, 245, 245);
       --bg-card: #ffffff;
       --bg-nav: #ffffff;
-      --border-color: #e5e7eb;
+      --border-color: #d1d5db;
       --text-main: #111827;
       --text-title: #111827;
       --text-muted: #6b7280;
-      --bg-input: #ffffff;
+      --bg-input: #f9fafb;
       --text-input: #111827;
       --bg-table-head: #e5e7eb;
     }
@@ -67,6 +56,18 @@
       --bg-input: #1e2d4a;
       --text-input: #f3f4f6;
       --bg-table-head: #13233f;
+    }
+
+
+    * {
+       box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Vazirmatn", sans-serif;
+        font-optical-sizing: auto;
+        font-weight: 400;
+        font-style: normal;
+        -webkit-tap-highlight-color: transparent;
     }
     html, body {
       height: 100%;
@@ -83,19 +84,27 @@
     .scrollable::-webkit-scrollbar-thumb { background: #888; border-radius: 3px; }
     @media print {
       body * { visibility: hidden; }
-      #modal-statement, #modal-statement * { visibility: visible; }
-      #modal-statement { position: absolute; left: 0; top: 0; width: 100%; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; }
       .no-print { display: none !important; }
     }
-    input, button, select, textarea {
+
+    input {
       font-size: 16px !important;
       font-family: 'Vazirmatn', sans-serif;
     }
+    button, select, textarea {
+      font-family: 'Vazirmatn', sans-serif;
+    }
+
     .input-shadow {
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
     }
     html.dark .input-shadow {
       box-shadow: 0 2px 8px rgba(255, 255, 255, 0.08);
+    }
+    input[type="text"], input[type="password"], input[type="number"] {
+      border-width: 1.5px !important;
     }
   </style>
 </head>
@@ -114,11 +123,10 @@
   </div>
 
   <!-- ===== اپلیکیشن اصلی ===== -->
-  <div id="app-screen" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+  <div id="app-screen" class="hidden flex-1 flex flex-col h-full overflow-hidden min-h-0">
 
-    <!-- Navbar -->
     <nav class="flex justify-between items-center px-3 md:px-4 py-2 shadow-sm z-20 border-b" style="background-color: var(--bg-nav); border-color: var(--border-color);">
-      <div class="flex items-center gap-2 md:gap-3">
+      <div class="flex items-center gap-2">
         <button id="hamburger-btn" onclick="toggleMenu()" class="text-lg md:text-xl p-1 rounded hover:opacity-70" style="color: var(--text-main);">☰</button>
         <span id="app-title" class="font-semibold text-sm md:text-base text-yellow-600 dark:text-yellow-400">میلاد گلد</span>
       </div>
@@ -128,18 +136,17 @@
       </div>
     </nav>
 
-    <!-- منوی همبرگری -->
-    <div id="side-menu" class="fixed top-0 right-0 h-full w-64 shadow-lg z-30 transform translate-x-full transition-transform duration-300 p-4" style="background-color: var(--bg-card);">
+    <div id="side-menu" class="fixed top-0 right-0 h-full w-64 shadow-xl z-40 transform translate-x-full transition-transform duration-300 p-4" style="background-color: var(--bg-card);">
       <div class="flex justify-between items-center mb-4">
         <span class="font-semibold text-yellow-600 dark:text-yellow-400 text-sm">منو</span>
         <button onclick="toggleMenu()" class="text-gray-500">✕</button>
       </div>
       <ul id="menu-items" class="space-y-2 text-sm" style="color: var(--text-main);"></ul>
     </div>
+    <div id="menu-backdrop" class="fixed inset-0 bg-black/20 backdrop-blur-sm hidden z-30" onclick="toggleMenu()"></div>
 
-    <!-- محتوای اصلی -->
-    <main class="flex-1 flex flex-col p-3 md:p-6 gap-2 overflow-hidden">
-      <div id="prices-grid" class="grid grid-cols-1 gap-2 flex-1 scrollable pr-1"></div>
+    <main class="flex-1 flex flex-col p-3 md:p-6 gap-2 overflow-hidden min-h-0">
+      <div id="prices-grid" class="grid grid-cols-1 gap-2 flex-1 scrollable pr-1 min-h-0" style="padding: 10px 10px 25px 10px;"></div>
     </main>
   </div>
 
@@ -155,15 +162,18 @@
   </div>
 
   <!-- ===== مودال صورت حساب ===== -->
-  <div id="modal-statement" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-50 p-2" onclick="if(event.target===this) closeModal('modal-statement')">
-    <div class="rounded-xl w-full max-w-6xl max-h-[90vh] flex flex-col p-4 shadow-lg" style="background-color: var(--bg-card);">
-      <div class="flex justify-between items-center mb-2 no-print">
-        <h3 id="statement-title" class="font-semibold text-sm" style="color: var(--text-title);">صورت حساب</h3>
+  <div id="modal-statement" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-50 p-2 sm:p-4" onclick="if(event.target===this) closeModal('modal-statement')">
+    <div class="rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col p-4 shadow-lg" style="background-color: var(--bg-card);">
+      <div class="flex items-center justify-between mb-2 no-print">
+        <div class="flex items-center gap-2">
+          <button id="back-to-customers-btn" onclick="openCustomers()" class="hidden w-6 h-6 rounded-full border border-yellow-500 text-yellow-600 dark:text-yellow-400 flex items-center justify-center text-xs font-bold">→</button>
+          <h3 id="statement-title" class="font-semibold text-sm" style="color: var(--text-title);">صورت حساب</h3>
+        </div>
         <button onclick="closeModal('modal-statement')" class="text-gray-500">✕</button>
       </div>
-      <div class="scrollable flex-1 text-[11px]">
+      <div id="print-area" class="overflow-visible text-[11px]">
         <table class="w-full border-collapse" style="color: var(--text-main);">
-          <thead class="sticky top-0" style="background-color: var(--bg-table-head);">
+          <thead id="statement-thead" class="sticky top-0" style="background-color: var(--bg-table-head);">
             <tr>
               <th class="p-1 border" style="border-color: var(--border-color);">نوع تراکنش</th>
               <th class="p-1 border" style="border-color: var(--border-color);">تاریخ</th>
@@ -176,9 +186,14 @@
           </thead>
           <tbody id="statement-body"></tbody>
         </table>
+        <div id="statement-summary" class="mt-3 text-xs" style="color: var(--text-main);"></div>
       </div>
-      <div class="mt-2 flex justify-end no-print">
-        <button onclick="window.print()" class="bg-blue-600 text-white px-3 py-1 rounded text-xs">چاپ</button>
+      <div class="mt-[8px] flex justify-between items-center no-print">
+        <div></div>
+        <div class="flex items-center gap-2">
+          <button id="btn-print" onclick="window.print()" class="hidden md:inline-block bg-blue-600 text-white px-2 py-1 rounded text-[12px] font-medium mt-[8px]">چاپ</button>
+          <button id="btn-download" onclick="downloadStatement()" class="inline-block md:hidden bg-blue-600 text-white px-2 py-1 rounded text-[12px] font-medium mt-[8px]">دانلود</button>
+        </div>
       </div>
     </div>
   </div>
@@ -192,9 +207,9 @@
       </div>
       <div class="space-y-2 text-xs">
         <label class="block text-[10px]" style="color: var(--text-muted);">قیمت خرید (تومان)</label>
-        <input id="edit-one-buy" type="number" class="w-full p-2 border rounded text-sm" style="background-color: var(--bg-input); color: var(--text-input); border-color: var(--border-color);" />
+        <input id="edit-one-buy" type="text" inputmode="numeric" class="w-full p-2 border rounded text-sm" style="background-color: var(--bg-input); color: var(--text-input); border-color: var(--border-color);" />
         <label class="block text-[10px]" style="color: var(--text-muted);">قیمت فروش (تومان)</label>
-        <input id="edit-one-sell" type="number" class="w-full p-2 border rounded text-sm" style="background-color: var(--bg-input); color: var(--text-input); border-color: var(--border-color);" />
+        <input id="edit-one-sell" type="text" inputmode="numeric" class="w-full p-2 border rounded text-sm" style="background-color: var(--bg-input); color: var(--text-input); border-color: var(--border-color);" />
       </div>
       <button onclick="saveOnePrice()" class="mt-4 w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded font-medium text-xs">ذخیره</button>
     </div>
@@ -210,18 +225,36 @@
       <div class="mb-3 sm:mb-4 text-xs sm:text-sm" style="color: var(--text-main);">
         <div class="flex justify-between mb-2"><span style="color: var(--text-muted);">نرخ قفل‌شده:</span><span id="trade-rate" class="font-medium"></span></div>
         <label class="block text-[10px] sm:text-xs mb-1" style="color: var(--text-muted);">مقدار (گرم):</label>
-        <input id="trade-amount" type="number" step="0.01" oninput="updateTradeCalc()" class="w-full p-2 sm:p-3 border rounded-lg text-center text-base sm:text-lg" style="background-color: var(--bg-input); color: var(--text-input); border-color: var(--border-color);" placeholder="مثلاً 10" />
+        <input id="trade-amount" type="text" inputmode="decimal" oninput="updateTradeCalc()" class="w-full p-2 sm:p-3 border rounded-lg text-center text-base sm:text-lg" style="background-color: var(--bg-input); color: var(--text-input); border-color: var(--border-color);" placeholder="مثلاً 10" />
       </div>
       <div class="rounded-lg p-3 sm:p-4 text-xs sm:text-sm mb-3 sm:mb-4" style="background-color: var(--bg-input); color: var(--text-main);">
         <div class="flex justify-between mb-1"><span>معادل مثقال:</span><span id="trade-mesghal" class="font-medium">۰</span></div>
         <div class="flex justify-between font-medium text-sm sm:text-base"><span>مبلغ کل (تومان):</span><span id="trade-total">۰</span></div>
       </div>
       <div class="flex gap-2 sm:gap-3">
-        <button id="trade-confirm-btn" onclick="confirmTrade()" class="flex-1 text-white py-2 sm:py-2.5 rounded-lg font-medium text-xs sm:text-sm"></button>
+        <button id="trade-confirm-btn" onclick="openConfirmTrade()" class="flex-1 text-white py-2 sm:py-2.5 rounded-lg font-medium text-xs sm:text-sm"></button>
         <button onclick="closeModal('modal-trade')" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white py-2 sm:py-2.5 rounded-lg font-medium text-xs sm:text-sm">انصراف</button>
       </div>
     </div>
   </div>
+
+  <!-- ===== مودال تایید تراکنش ===== -->
+  <div id="modal-confirm-trade" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-[60] p-4" onclick="if(event.target===this) closeModal('modal-confirm-trade')">
+    <div class="rounded-xl w-full max-w-md p-4 shadow-lg" style="background-color: var(--bg-card);">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-semibold text-sm" style="color: var(--text-title);">تایید تراکنش</h3>
+        <button onclick="closeModal('modal-confirm-trade')" class="text-gray-500">✕</button>
+      </div>
+      <div id="confirm-trade-content" class="space-y-1 text-xs mb-4" style="color: var(--text-main);"></div>
+      <div class="flex gap-2">
+        <button onclick="confirmTradeFinal()" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-medium text-xs">تایید</button>
+        <button onclick="closeModal('modal-confirm-trade')" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white py-2 rounded-lg font-medium text-xs">انصراف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Toast ===== -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2 rounded-lg shadow-lg text-xs sm:text-sm font-medium transition-opacity duration-300"></div>
 
   <script>
     const defaultPrices = [
@@ -241,6 +274,7 @@
     let currentUser = null;
     let editIndex = null;
     let tradeState = null;
+    let pendingTrade = null;
 
     const customers = [
       { username: 'moshtari', name: 'میلاد ارحمی', limit: 50 }
@@ -250,6 +284,57 @@
     let statements = JSON.parse(localStorage.getItem('milad_statements')) || {};
 
     const MESGHAL_TO_GRAM = 4.6083;
+
+    function getIranDateTime() {
+      const now = new Date();
+      const dateOpts = { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' };
+      const timeOpts = { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+      const date = new Intl.DateTimeFormat('fa-IR', dateOpts).format(now);
+      const time = new Intl.DateTimeFormat('fa-IR', timeOpts).format(now);
+      return `${date} ${time}`;
+    }
+
+    function parseNumber(val) {
+      if (val === null || val === undefined) return 0;
+      let str = String(val).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+                           .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      str = str.replace(/[.,\/\s]/g, '');
+      const num = parseFloat(str);
+      return isNaN(num) ? 0 : num;
+    }
+
+    let toastTimeout = null;
+
+    function showTradeToast(type, title, grams, total, dateStr) {
+      const t = document.getElementById('toast');
+      const isBuy = type === 'buy';
+      const tradeLabel = isBuy ? 'خرید' : 'فروش';
+      const tradeColor = isBuy ? '#16a34a' : '#dc2626';
+      t.innerHTML = `<span style="color:${tradeColor};font-weight:bold;">${tradeLabel}</span> ${title} | مقدار: ${grams} گرم | مبلغ کل: ${total.toLocaleString('fa-IR')} تومان | تاریخ: ${dateStr}`;
+      t.style.backgroundColor = 'var(--bg-card)';
+      t.style.border = '1px solid var(--border-color)';
+      t.style.color = 'var(--text-main)';
+      t.classList.remove('hidden');
+      t.style.opacity = '0.92';
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        t.style.opacity = '0';
+        setTimeout(() => t.classList.add('hidden'), 300);
+      }, 3500);
+    }
+
+    function showToast(message, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = message;
+      t.className = `fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-lg shadow-lg text-xs sm:text-sm font-medium transition-opacity duration-300 ${isError ? 'bg-red-600' : 'bg-green-600'} text-white`;
+      t.classList.remove('hidden');
+      t.style.opacity = '1';
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        t.style.opacity = '0';
+        setTimeout(() => t.classList.add('hidden'), 300);
+      }, 3500);
+    }
 
     (function loadTheme() {
       const saved = localStorage.getItem('milad_theme');
@@ -262,9 +347,26 @@
       }
     })();
 
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'milad_statements') {
+        statements = JSON.parse(e.newValue) || {};
+        if (currentUser && currentUser.role === 'admin') {
+          const modal = document.getElementById('modal-statement');
+          if (!modal.classList.contains('hidden')) openCustomers();
+        }
+      }
+      if (e.key === 'milad_balances') {
+        balances = JSON.parse(e.newValue) || {};
+      }
+      if (e.key === 'milad_prices') {
+        prices = JSON.parse(e.newValue) || defaultPrices;
+        if (currentUser) renderPrices();
+      }
+    });
+
     function doLogin() {
-      const u = document.getElementById('login-user').value.trim();
-      const p = document.getElementById('login-pass').value.trim();
+      const u = document.getElementById('login-user').value.trim().toLowerCase();
+      const p = document.getElementById('login-pass').value.trim().toLowerCase();
       const err = document.getElementById('login-error');
       if (u === 'admin' && p === 'admin') {
         currentUser = { role: 'admin', name: 'مدیر سیستم', username: 'admin' };
@@ -304,7 +406,16 @@
     }
 
     function toggleMenu() {
-      document.getElementById('side-menu').classList.toggle('translate-x-full');
+      const menu = document.getElementById('side-menu');
+      const backdrop = document.getElementById('menu-backdrop');
+      const isOpen = !menu.classList.contains('translate-x-full');
+      if (isOpen) {
+        menu.classList.add('translate-x-full');
+        backdrop.classList.add('hidden');
+      } else {
+        menu.classList.remove('translate-x-full');
+        backdrop.classList.remove('hidden');
+      }
     }
 
     function toggleTheme() {
@@ -314,13 +425,12 @@
       document.getElementById('theme-btn').textContent = isDark ? '☀️' : '🌙';
     }
 
-    // ===== رندر نرخ‌ها: متن خرید/فروش کوچک، اعداد بزرگ‌تر و مینیمال =====
     function renderPrices() {
       const grid = document.getElementById('prices-grid');
       grid.innerHTML = '';
       prices.forEach((p, idx) => {
         const div = document.createElement('div');
-        div.className = 'rounded-xl shadow-sm p-2 border flex flex-row justify-between items-center gap-3';
+        div.className = 'rounded-xl shadow-sm px-4 md:px-8 py-2 border flex flex-row justify-between items-center gap-3';
         div.style.backgroundColor = 'var(--bg-card)';
         div.style.borderColor = 'var(--border-color)';
         div.innerHTML = `
@@ -329,11 +439,11 @@
             ${currentUser.role === 'admin' ? `<button onclick="openEditOne(${idx})" class="text-[11px] p-0.5 rounded hover:opacity-70">✏️</button>` : ''}
           </div>
           <div class="flex gap-2 justify-end">
-            <button onclick="openTrade(${idx}, 'buy')" class="w-24 sm:w-28 md:w-32 bg-green-600 hover:bg-green-700 text-white rounded py-0.5 sm:py-1 transition text-center leading-tight">
+            <button onclick="openTrade(${idx}, 'buy')" class="w-24 sm:w-28 md:w-40 bg-green-600 hover:bg-green-700 text-white rounded py-0.5 sm:py-1 transition text-center leading-tight">
               <span class="block text-[8px] sm:text-[9px] font-normal opacity-90">خرید</span>
               <span class="block text-[12px] sm:text-[13px] md:text-sm font-medium">${p.buy ? p.buy.toLocaleString('fa-IR') : 'نداریم'}</span>
             </button>
-            <button onclick="openTrade(${idx}, 'sell')" class="w-24 sm:w-28 md:w-32 bg-red-600 hover:bg-red-700 text-white rounded py-0.5 sm:py-1 transition text-center leading-tight">
+            <button onclick="openTrade(${idx}, 'sell')" class="w-24 sm:w-28 md:w-40 bg-red-600 hover:bg-red-700 text-white rounded py-0.5 sm:py-1 transition text-center leading-tight">
               <span class="block text-[8px] sm:text-[9px] font-normal opacity-90">فروش</span>
               <span class="block text-[12px] sm:text-[13px] md:text-sm font-medium">${p.sell ? p.sell.toLocaleString('fa-IR') : 'نداریم'}</span>
             </button>
@@ -353,69 +463,158 @@
     }
 
     function saveOnePrice() {
-      const buyVal = document.getElementById('edit-one-buy').value;
-      const sellVal = document.getElementById('edit-one-sell').value;
-      prices[editIndex].buy = buyVal ? Number(buyVal) : null;
-      prices[editIndex].sell = sellVal ? Number(sellVal) : null;
+      const buyVal = parseNumber(document.getElementById('edit-one-buy').value);
+      const sellVal = parseNumber(document.getElementById('edit-one-sell').value);
+      prices[editIndex].buy = buyVal > 0 ? buyVal : null;
+      prices[editIndex].sell = sellVal > 0 ? sellVal : null;
       localStorage.setItem('milad_prices', JSON.stringify(prices));
       renderPrices();
       closeModal('modal-edit-one');
     }
 
+    // ===== لیست مشتری‌ها =====
     function openCustomers() {
-      let html = '<h3 class="font-semibold mb-2 text-xs" style="color: var(--text-title);">لیست مشتری‌ها</h3><div class="space-y-2 text-xs">';
+      const title = document.getElementById('statement-title');
+      const body = document.getElementById('statement-body');
+      const thead = document.getElementById('statement-thead');
+      const backBtn = document.getElementById('back-to-customers-btn');
+      const summary = document.getElementById('statement-summary');
+      title.textContent = 'لیست مشتری‌ها';
+      thead.classList.add('hidden');
+      backBtn.classList.add('hidden');
+      summary.innerHTML = '';
+      body.innerHTML = '';
+
+      const modalBox = document.getElementById('modal-statement').querySelector('div');
+      modalBox.classList.remove('max-w-4xl');
+      modalBox.classList.add('w-[90%]', 'max-w-2xl');
+
+      let html = '<div class="space-y-2 text-xs">';
       customers.forEach(c => {
         html += `
-          <div class="flex justify-between items-center border-b pb-2" style="border-color: var(--border-color); color: var(--text-main);">
-            <span>${c.name} (سقف: ${c.limit} گرم)</span>
-            <button onclick="openStatement('${c.username}')" class="bg-yellow-500 text-gray-900 px-2 py-0.5 rounded text-[10px] font-medium">صورت حساب</button>
+          <div class="flex justify-between items-center border rounded-lg pl-0 pr-3 py-2" style="border-color: var(--border-color); background-color: var(--bg-input); color: var(--text-main);">
+            <div class="flex items-center gap-6">
+              <span class="font-medium">${c.name}</span>
+              <span class="text-[10px]" style="color: var(--text-muted);">حجم معامله: ${c.limit} گرم</span>
+            </div>
+            <button onclick="openStatement('${c.username}')" class="bg-yellow-500 text-gray-900 py-[5px] px-[8px] rounded text-[12px] font-medium">صورت حساب</button>
           </div>
         `;
       });
       html += '</div>';
-      document.getElementById('statement-title').textContent = 'مشتری‌ها';
-      document.getElementById('statement-body').innerHTML = html;
+      body.innerHTML = html;
       openModal('modal-statement');
     }
 
+    // ===== صورت حساب =====
     function openStatement(username = null) {
       const user = username || currentUser.username;
-      const rows = statements[user] || [];
+      const rows = (statements[user] || []).slice().reverse();
       const body = document.getElementById('statement-body');
+      const thead = document.getElementById('statement-thead');
+      const backBtn = document.getElementById('back-to-customers-btn');
+      const summary = document.getElementById('statement-summary');
       body.innerHTML = '';
+      summary.innerHTML = '';
+      thead.classList.remove('hidden');
+
+      if (currentUser.role === 'admin' && username) {
+        backBtn.classList.remove('hidden');
+      } else {
+        backBtn.classList.add('hidden');
+      }
+
+      const modalBox = document.getElementById('modal-statement').querySelector('div');
+      modalBox.classList.remove('w-[90%]', 'max-w-2xl');
+      modalBox.classList.add('max-w-4xl');
+
       let runningBalance = 0;
+      let totalBuyGold = 0, totalSellGold = 0;
+      let totalBuyToman = 0, totalSellToman = 0;
 
       rows.forEach(r => {
-        if (r.type === 'buy') runningBalance += Number(r.grams) || 0;
-        else if (r.type === 'sell') runningBalance -= Number(r.grams) || 0;
-        const balanceLabel = runningBalance === 0 ? '۰' : runningBalance.toLocaleString('fa-IR', { maximumFractionDigits: 3 });
+        const grams = Number(r.grams) || 0;
+        const total = Number(r.total) || 0;
+        if (r.type === 'buy') {
+          runningBalance += grams;
+          totalBuyGold += grams;
+          totalBuyToman += total;
+        } else {
+          runningBalance -= grams;
+          totalSellGold += grams;
+          totalSellToman += total;
+        }
+
+        const balanceLabel = runningBalance === 0 ? '۰' : Math.abs(runningBalance).toLocaleString('fa-IR', { maximumFractionDigits: 3 }) + (runningBalance > 0 ? ' بستانکار' : ' بدهکار');
+        const debitCell = r.type === 'sell' ? `${grams} گرم` : '-';
+        const creditCell = r.type === 'buy' ? `${grams} گرم` : '-';
+
         body.innerHTML += `
           <tr class="border-b" style="border-color: var(--border-color); color: var(--text-main);">
             <td class="p-1 border text-center" style="border-color: var(--border-color);">${r.type === 'buy' ? 'خرید' : 'فروش'}</td>
             <td class="p-1 border text-center" style="border-color: var(--border-color);">${r.date}</td>
-            <td class="p-1 border text-center" style="border-color: var(--border-color);">${r.grams} گرم</td>
+            <td class="p-1 border text-center" style="border-color: var(--border-color);">${grams} گرم</td>
             <td class="p-1 border text-center" style="border-color: var(--border-color);">${r.title}</td>
-            <td class="p-1 border text-red-600 text-center" style="border-color: var(--border-color);">${r.type === 'buy' ? r.grams + ' گرم' : '-'}</td>
-            <td class="p-1 border text-green-600 text-center" style="border-color: var(--border-color);">${r.type === 'sell' ? r.total.toLocaleString('fa-IR') + ' تومان' : '-'}</td>
+            <td class="p-1 border text-red-600 text-center" style="border-color: var(--border-color);">${debitCell}</td>
+            <td class="p-1 border text-green-600 text-center" style="border-color: var(--border-color);">${creditCell}</td>
             <td class="p-1 border text-center" style="border-color: var(--border-color);">${balanceLabel}</td>
           </tr>
         `;
       });
+
+      const tomansBalance = totalBuyToman - totalSellToman;
+      summary.innerHTML = `
+        <div class="border-t pt-2 mt-2 space-y-1" style="border-color: var(--border-color);">
+          <div class="flex justify-between"><span>مجموع بدهکاری طلایی:</span><span class="text-red-600">${totalSellGold.toLocaleString('fa-IR', { maximumFractionDigits: 3 })} گرم</span></div>
+          <div class="flex justify-between"><span>مجموع بستانکاری طلایی:</span><span class="text-green-600">${totalBuyGold.toLocaleString('fa-IR', { maximumFractionDigits: 3 })} گرم</span></div>
+          <div class="flex justify-between"><span>مانده تومان:</span><span class="${tomansBalance >= 0 ? 'text-green-600' : 'text-red-600'}">${tomansBalance === 0 ? '۰' : Math.abs(tomansBalance).toLocaleString('fa-IR') + ' تومان (' + (tomansBalance >= 0 ? 'بستانکار' : 'بدهکار') + ')'}</span></div>
+        </div>
+      `;
 
       const customerName = customers.find(c => c.username === user)?.name || user;
       document.getElementById('statement-title').textContent = `صورت حساب ${customerName}`;
       openModal('modal-statement');
     }
 
+    // ===== مانده حساب =====
     function openBalance() {
-      const b = balances[currentUser.username] || { goldDebt: 0, goldCredit: 0, tomansDebt: 0, tomansCredit: 0 };
-      const goldBalance = b.goldDebt - b.goldCredit;
-      const tomansBalance = b.tomansCredit - b.tomansDebt;
+      const username = currentUser.username;
+      const rows = statements[username] || [];
+      let goldCredit = 0, goldDebt = 0, tomansCredit = 0, tomansDebt = 0;
+
+      rows.forEach(r => {
+        if (r.type === 'buy') {
+          goldCredit += Number(r.grams) || 0;
+          tomansCredit += Number(r.total) || 0;
+        } else {
+          goldDebt += Number(r.grams) || 0;
+          tomansDebt += Number(r.total) || 0;
+        }
+      });
+
+      const goldBalance = goldCredit - goldDebt;
+      const tomansBalance = tomansCredit - tomansDebt;
+
       const content = document.getElementById('balance-content');
       content.innerHTML = `
-        <div class="flex justify-between border-b pb-1" style="border-color: var(--border-color);"><span>مانده طلا</span><span class="${goldBalance >= 0 ? 'text-red-600' : 'text-green-600'}">${Math.abs(goldBalance).toLocaleString('fa-IR', { maximumFractionDigits: 3 })} گرم (${goldBalance >= 0 ? 'بدهکار' : 'بستانکار'})</span></div>
-        <div class="flex justify-between border-b pb-1" style="border-color: var(--border-color);"><span>مانده حساب تومان</span><span class="${tomansBalance >= 0 ? 'text-green-600' : 'text-red-600'}">${Math.abs(tomansBalance).toLocaleString('fa-IR')} تومان (${tomansBalance >= 0 ? 'بستانکار' : 'بدهکار'})</span></div>
-        <div class="flex justify-between border-b pb-1" style="border-color: var(--border-color);"><span>مانده کل به طلا</span><span class="${goldBalance >= 0 ? 'text-red-600' : 'text-green-600'}">${Math.abs(goldBalance).toLocaleString('fa-IR', { maximumFractionDigits: 3 })} گرم (${goldBalance >= 0 ? 'بدهکار' : 'بستانکار'})</span></div>
+        <div class="flex justify-between border-b pb-1" style="border-color: var(--border-color);">
+          <span>مانده طلا</span>
+          <span class="${goldBalance >= 0 ? 'text-green-600' : 'text-red-600'}">
+            ${goldBalance === 0 ? '۰ گرم (صفر)' : Math.abs(goldBalance).toLocaleString('fa-IR', { maximumFractionDigits: 3 }) + ' گرم (' + (goldBalance >= 0 ? 'بستانکار' : 'بدهکار') + ')'}
+          </span>
+        </div>
+        <div class="flex justify-between border-b pb-1" style="border-color: var(--border-color);">
+          <span>مانده حساب تومان</span>
+          <span class="${tomansBalance >= 0 ? 'text-green-600' : 'text-red-600'}">
+            ${tomansBalance === 0 ? '۰ تومان (صفر)' : Math.abs(tomansBalance).toLocaleString('fa-IR') + ' تومان (' + (tomansBalance >= 0 ? 'بستانکار' : 'بدهکار') + ')'}
+          </span>
+        </div>
+        <div class="flex justify-between border-b pb-1" style="border-color: var(--border-color);">
+          <span>مانده کل به طلا</span>
+          <span class="${goldBalance >= 0 ? 'text-green-600' : 'text-red-600'}">
+            ${goldBalance === 0 ? '۰ گرم (صفر)' : Math.abs(goldBalance).toLocaleString('fa-IR', { maximumFractionDigits: 3 }) + ' گرم (' + (goldBalance >= 0 ? 'بستانکار' : 'بدهکار') + ')'}
+          </span>
+        </div>
       `;
       openModal('modal-balance');
     }
@@ -423,7 +622,7 @@
     function openTrade(idx, type) {
       const p = prices[idx];
       const rate = type === 'buy' ? p.buy : p.sell;
-      if (!rate) return alert('این نرخ در حال حاضر موجود نیست');
+      if (!rate) return showToast('این نرخ در حال حاضر موجود نیست', true);
       tradeState = { idx, type, rate, title: p.title };
       document.getElementById('trade-title').textContent = `${type === 'buy' ? 'خرید' : 'فروش'} ${p.title}`;
       document.getElementById('trade-rate').textContent = rate.toLocaleString('fa-IR') + ' تومان / مثقال';
@@ -438,46 +637,132 @@
 
     function updateTradeCalc() {
       if (!tradeState) return;
-      const grams = parseFloat(document.getElementById('trade-amount').value) || 0;
+      const grams = parseNumber(document.getElementById('trade-amount').value);
       const mesghal = grams / MESGHAL_TO_GRAM;
       const total = mesghal * tradeState.rate;
       document.getElementById('trade-mesghal').textContent = mesghal.toLocaleString('fa-IR', { maximumFractionDigits: 3 });
       document.getElementById('trade-total').textContent = total.toLocaleString('fa-IR', { maximumFractionDigits: 0 });
     }
 
-    function confirmTrade() {
+    // ===== مودال تایید =====
+    function openConfirmTrade() {
       if (!tradeState) return;
-      const grams = parseFloat(document.getElementById('trade-amount').value);
-      if (!grams || grams <= 0) return alert('لطفاً مقدار معتبر وارد کنید');
+      const grams = parseNumber(document.getElementById('trade-amount').value);
+      if (!grams || grams <= 0) return showToast('لطفاً مقدار معتبر وارد کنید', true);
       const mesghal = grams / MESGHAL_TO_GRAM;
       const total = mesghal * tradeState.rate;
-      const now = new Date();
-      const dateStr = now.toLocaleDateString('fa-IR') + ' ' + now.toLocaleTimeString('fa-IR');
+      pendingTrade = { ...tradeState, grams, mesghal, total };
+
+      const typeLabel = tradeState.type === 'buy' ? 'خرید' : 'فروش';
+      const content = document.getElementById('confirm-trade-content');
+      content.innerHTML = `
+        <div class="flex justify-between"><span style="color: var(--text-muted);">نوع تراکنش:</span><span class="font-medium" style="color:${tradeState.type === 'buy' ? '#16a34a' : '#dc2626'}">${typeLabel}</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">مورد معامله:</span><span>${tradeState.title}</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">نرخ:</span><span>${tradeState.rate.toLocaleString('fa-IR')} تومان / مثقال</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">مقدار:</span><span>${grams} گرم</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">معادل مثقال:</span><span>${mesghal.toLocaleString('fa-IR', { maximumFractionDigits: 3 })}</span></div>
+        <div class="flex justify-between font-medium"><span style="color: var(--text-muted);">مبلغ کل:</span><span>${total.toLocaleString('fa-IR')} تومان</span></div>
+        <p class="mt-2 text-[11px]" style="color: var(--text-muted);">آیا از این تراکنش مطمئن هستید؟</p>
+      `;
+      openModal('modal-confirm-trade');
+    }
+
+    function confirmTradeFinal() {
+      if (!pendingTrade) return;
+      const { type, title, rate, grams, total } = pendingTrade;
+      const dateStr = getIranDateTime();
 
       const username = currentUser.username;
       if (!statements[username]) statements[username] = [];
-      statements[username].unshift({
-        type: tradeState.type,
+      statements[username].push({
+        type,
         date: dateStr,
-        grams: grams,
-        title: tradeState.title,
-        rate: tradeState.rate,
-        total: total,
+        grams,
+        title,
+        rate,
+        total,
       });
       localStorage.setItem('milad_statements', JSON.stringify(statements));
 
       if (!balances[username]) balances[username] = { goldDebt: 0, goldCredit: 0, tomansDebt: 0, tomansCredit: 0 };
-      if (tradeState.type === 'buy') {
-        balances[username].goldDebt += grams;
-      } else {
+      if (type === 'buy') {
         balances[username].goldCredit += grams;
         balances[username].tomansCredit += total;
+      } else {
+        balances[username].goldDebt += grams;
+        balances[username].tomansDebt += total;
       }
       localStorage.setItem('milad_balances', JSON.stringify(balances));
 
-      closeModal('modal-trade');
-      alert('تراکنش با موفقیت ثبت شد');
+      document.querySelectorAll('.fixed.inset-0').forEach(m => {
+        if (!m.classList.contains('hidden')) closeModal(m.id);
+      });
+      if (!document.getElementById('menu-backdrop').classList.contains('hidden')) toggleMenu();
+
+      showTradeToast(type, title, grams, total, dateStr);
+      pendingTrade = null;
     }
+
+    async function downloadStatement() {
+    const printArea = document.getElementById('print-area');
+
+    if (!printArea) {
+        alert('محتوای صورت‌حساب پیدا نشد!');
+        return;
+    }
+
+    if (typeof html2pdf === 'undefined') {
+        alert('کتابخانه دانلود بارگذاری نشده است. اتصال اینترنت را بررسی کنید.');
+        return;
+    }
+
+    const button = document.getElementById('btn-download');
+
+    try {
+        button.disabled = true;
+        button.textContent = 'در حال آماده‌سازی...';
+
+        const options = {
+            margin: 8,
+            filename: 'Milad-Gold-Statement.pdf',
+
+            image: {
+                type: 'jpeg',
+                quality: 0.98
+            },
+
+            html2canvas: {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff'
+            },
+
+            jsPDF: {
+                unit: 'mm',
+                format: 'a4',
+                orientation: 'portrait'
+            }
+        };
+
+        await html2pdf()
+            .set(options)
+            .from(printArea)
+            .save();
+
+        if (typeof showToast === 'function') {
+            showToast('صورت‌حساب با موفقیت دانلود شد');
+        }
+
+    } catch (error) {
+        console.error('PDF Download Error:', error);
+        alert('دانلود صورت‌حساب با خطا مواجه شد.');
+
+    } finally {
+        button.disabled = false;
+        button.textContent = 'دانلود';
+    }
+}
+
 
     function openModal(id) {
       document.getElementById(id).classList.remove('hidden');
@@ -488,9 +773,7 @@
       document.getElementById(id).classList.remove('flex');
     }
 
-    window.print = function() {
-      window.print();
-    };
   </script>
 </body>
 </html>
+
